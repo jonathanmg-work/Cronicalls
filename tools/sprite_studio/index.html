@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor de Sprites · Crónicas de Albor</title>
+<style>
+:root{--bg:#0b1c22;--panel:#12303a;--panel2:#0e252d;--line:#c9a24a;--gold:#f0cf7a;--teal:#4fd1c5;--txt:#e9efe9;--mut:#93aaa8;--bad:#ff7b6b;--ok:#7be0a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{padding:10px 18px;border-bottom:2px solid var(--line);background:linear-gradient(#173b46,#0f2831);display:flex;gap:14px;align-items:center}
+header h1{margin:0;font:700 20px Georgia,serif;color:var(--gold);letter-spacing:.5px}
+header small{color:var(--mut);margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;display:flex;min-height:0}
+aside{width:300px;border-right:1px solid #1e4652;background:var(--panel2);display:flex;flex-direction:column;min-height:0}
+#search{margin:10px;padding:9px;border-radius:8px;border:1px solid #2a5b69;background:#0a1b21;color:var(--txt)}
+#list{overflow:auto;flex:1;padding:0 8px 10px}
+.cat{margin:12px 6px 4px;color:var(--gold);font:700 12px Georgia,serif;text-transform:uppercase;letter-spacing:1px}
+.item{display:flex;gap:10px;align-items:center;padding:6px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:#163a46}.item.sel{background:#1c4a58;border-color:var(--line)}
+.thumb{width:44px;height:44px;flex:none;border-radius:6px;background:repeating-conic-gradient(#2a3c40 0 25%,#1d2b2f 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%;image-rendering:pixelated}
+.item b{display:block;font-weight:600}.item span{font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--teal);margin-left:auto;flex:none}
+section{flex:1;overflow:auto;padding:18px 24px}
+.card{background:var(--panel);border:1px solid #24596a;border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font:700 17px Georgia,serif;color:var(--gold)}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.stage{background:repeating-conic-gradient(#2a3c40 0 25%,#1d2b2f 0 50%) 0 0/16px 16px;border:1px solid #2a5b69;border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px}
+.stage canvas,.stage img{image-rendering:pixelated;max-width:100%}
+.stage small{color:var(--mut);background:#0b1c22cc;padding:1px 6px;border-radius:4px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer;color:var(--gold);background:#0e2931;transition:.15s}
+.drop.over{background:#1b4553;border-color:var(--teal)}
+.drop small{display:block;color:var(--mut);margin-top:6px}
+button{background:linear-gradient(#d7b25a,#a98430);color:#1a1405;border:1px solid #f4dc98;border-radius:8px;padding:9px 16px;font:700 14px "Segoe UI";cursor:pointer}
+button:hover{filter:brightness(1.1)}button.sec{background:#1a4655;color:var(--txt);border-color:#3b7d8f}
+button:disabled{opacity:.4;cursor:default}
+label{display:flex;gap:8px;align-items:center;margin:6px 0}
+select,input[type=range]{accent-color:var(--teal)}select{background:#0a1b21;color:var(--txt);border:1px solid #2a5b69;border-radius:6px;padding:5px}
+.note{padding:8px 12px;border-radius:8px;background:#2b2a14;border:1px solid #7a6a2a;color:#f3e3a0;margin:8px 0;font-size:13px}
+.msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:10px;background:#103a2a;border:1px solid var(--ok);color:#d9ffe8;display:none;z-index:9}
+.msg.err{background:#3a1a14;border-color:var(--bad);color:#ffd9d3}
+.hist{display:flex;gap:10px;flex-wrap:wrap}.hist .h{cursor:pointer;text-align:center;font-size:11px;color:var(--mut);width:92px}
+.hist .h:hover{color:var(--gold)}.hist .thumb{width:92px;height:70px}
+.muted{color:var(--mut)}
+ol.steps{margin:6px 0 0 18px;padding:0;color:var(--mut)}
+@media(max-width:800px){aside{width:200px}}
+</style></head><body>
+<header><h1>⚔ Editor de Sprites</h1><span class="muted">Crónicas de Albor</span><small id="proj"></small></header>
+<main>
+<aside><input id="search" placeholder="Buscar sprite…"><div id="list"></div></aside>
+<section id="view"><div class="card"><h2>Bienvenida</h2>
+<p>Elige un sprite a la izquierda y arrastra tu imagen nueva encima. El editor la ajusta al tamaño exacto que necesita el juego y la guarda directamente en el proyecto. Si no te gusta, siempre puedes volver a una versión anterior.</p>
+<p class="muted">Truco: arrastra <b>varias imágenes a la vez</b> con el nombre del sprite (<code>hero.png</code>, <code>goblin.png</code>…) en la zona de abajo y se reemplazan todas de golpe.</p>
+<div class="drop" id="multi">Arrastra aquí varias imágenes con nombre de sprite<small>o haz clic para elegirlas</small></div>
+<input type="file" id="multiFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<ol class="steps"><li>Guarda desde aquí.</li><li>Vuelve a Godot: reimporta solo al recuperar el foco.</li><li>Pulsa F5 para ver el cambio.</li></ol></div></section>
+</main>
+<div class="msg" id="msg"></div>
+<script>
+const $=s=>document.querySelector(s);
+let items=[],cur=null,newCanvas=null,animTimer=null,opts={fit:'contain',smooth:false,bg:false,grid:false,tol:50};
+function toast(t,err){const m=$('#msg');m.textContent=t;m.className='msg'+(err?' err':'');m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3200)}
+async function load(){const r=await (await fetch('/api/list')).json();items=r.items;$('#proj').textContent=r.project;renderList();if(cur){cur=items.find(i=>i.path===cur.path)||null;if(cur)select(cur.path,true)}}
+function renderList(){const q=$('#search').value.toLowerCase();let h='',last='';
+ for(const it of items){if(q&&!(it.name+it.file).toLowerCase().includes(q))continue;
+  if(it.category!==last){h+=`<div class="cat">${it.category}</div>`;last=it.category}
+  h+=`<div class="item ${cur&&cur.path===it.path?'sel':''}" data-p="${it.path}"><div class="thumb"><img loading="lazy" src="/file/${it.path}?v=${it.v}"></div><div><b>${it.name}</b><span>${it.w}×${it.h}${it.sheet?' · hoja 4×3':''}</span></div>${it.edited?'<i class="dot" title="Ya modificado"></i>':''}</div>`}
+ $('#list').innerHTML=h;document.querySelectorAll('.item').forEach(e=>e.onclick=()=>select(e.dataset.p))}
+$('#search').oninput=renderList;
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+function fileImg(f){return loadImg(URL.createObjectURL(f))}
+
+async function select(path,keep){cur=items.find(i=>i.path===path);if(!keep)newCanvas=null;renderList();
+ const it=cur;clearInterval(animTimer);
+ $('#view').innerHTML=`
+ <div class="card"><h2>${it.name} <span class="muted" style="font:13px Segoe UI">${it.path}</span></h2>
+  <div class="row"><div class="stage"><canvas id="curC"></canvas><small>Actual · ${it.w}×${it.h}</small></div>
+  ${it.sheet?`<div class="stage"><canvas id="animC" width="${it.w/4}" height="${it.h/3}" style="width:${Math.min(256,it.w)}px"></canvas><small>Animación</small>
+   <select id="animRow"><option value="0">Hacia abajo</option><option value="1">Hacia arriba</option><option value="2">De lado</option></select></div>`:''}
+  <div style="flex:1;min-width:230px">
+   ${it.sheet?`<p class="muted">Hoja de <b>4 columnas × 3 filas</b> (cada cuadro ${it.w/4}×${it.h/3}): fila 1 = hacia abajo, fila 2 = hacia arriba, fila 3 = de lado. El juego espeja la fila 3 para ir a la izquierda.</p>
+   <button class="sec" id="tpl">Descargar plantilla con guías</button> <button class="sec" id="clean">Quitar líneas divisoras del actual</button> `:`<p class="muted">Imagen única de <b>${it.w}×${it.h}</b> píxeles.</p>`}
+   <button class="sec" id="dl">Descargar actual</button></div></div></div>
+ <div class="card"><h2>Reemplazar</h2>
+  <div class="drop" id="drop">Arrastra aquí tu imagen nueva<small>PNG, JPG o WebP · se ajusta a ${it.w}×${it.h}</small></div>
+  <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <div id="proc"></div></div>
+ <div class="card"><h2>Versiones anteriores</h2><div class="hist" id="hist"><span class="muted">Cargando…</span></div></div>`;
+ const img=await loadImg(`/file/${it.path}?v=${it.v}&t=${Date.now()}`);
+ const c=$('#curC');c.width=it.w;c.height=it.h;c.getContext('2d').drawImage(img,0,0);
+ const z=Math.max(1,Math.min(4,Math.floor(420/Math.max(it.w,it.h))||1));c.style.width=Math.min(it.w*z,480)+'px';
+ if(it.sheet)startAnim(img,$('#animC'),()=>+$('#animRow').value);
+ $('#dl').onclick=()=>download(c,it.file);
+ if($('#tpl'))$('#tpl').onclick=()=>template(it);
+ if($('#clean'))$('#clean').onclick=async()=>{const cc=document.createElement('canvas');cc.width=it.w;cc.height=it.h;cc.getContext('2d').drawImage(img,0,0);gridClean(cc,it);await save(it.path,cc)};
+ const drop=$('#drop'),file=$('#file');drop.onclick=()=>file.click();file.onchange=()=>file.files[0]&&prepare(file.files[0]);
+ dnd(drop,fs=>fs[0]&&prepare(fs[0]));
+ history_(it);if(newCanvas)renderProc()}
+function dnd(el,cb){['dragover','dragenter'].forEach(e=>el.addEventListener(e,ev=>{ev.preventDefault();el.classList.add('over')}));
+ ['dragleave','drop'].forEach(e=>el.addEventListener(e,ev=>{ev.preventDefault();el.classList.remove('over')}));
+ el.addEventListener('drop',ev=>cb([...ev.dataTransfer.files]))}
+function startAnim(img,cv,rowFn){const fw=cur.w/4,fh=cur.h/3,x=cv.getContext('2d');let f=0;
+ animTimer=setInterval(()=>{x.clearRect(0,0,fw,fh);const r=rowFn(),side=r===2;x.save();x.drawImage(img,f*fw,r*fh,fw,fh,0,0,fw,fh);x.restore();f=(f+1)%4},180)}
+function download(c,name){c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()})}
+function template(it){const c=document.createElement('canvas');c.width=it.w;c.height=it.h;const x=c.getContext('2d'),fw=it.w/4,fh=it.h/3;
+ const rows=['ABAJO','ARRIBA','LADO →'];x.fillStyle='#eee';x.fillRect(0,0,it.w,it.h);x.strokeStyle='#d33';x.font=`${Math.round(fh/6)}px sans-serif`;x.fillStyle='#d33';
+ for(let r=0;r<3;r++)for(let k=0;k<4;k++){x.strokeRect(k*fw+.5,r*fh+.5,fw-1,fh-1);x.fillText(`${rows[r]} ${k+1}`,k*fw+4,r*fh+fh/6)}
+ x.fillStyle='#0a0';x.fillRect(0,it.h-0,0,0);download(c,'plantilla_'+it.file)}
+
+async function prepare(f){try{const im=await fileImg(f);window._src=im;newCanvas=build();renderProc(im)}catch(e){toast('No pude leer esa imagen',1)}}
+function build(){const it=cur,im=window._src,c=document.createElement('canvas');c.width=it.w;c.height=it.h;const x=c.getContext('2d');
+ x.imageSmoothingEnabled=opts.smooth;x.imageSmoothingQuality='high';
+ const sw=im.naturalWidth,sh=im.naturalHeight;
+ if(opts.fit==='stretch')x.drawImage(im,0,0,it.w,it.h);
+ else{const k=opts.fit==='cover'?Math.max(it.w/sw,it.h/sh):Math.min(it.w/sw,it.h/sh);const dw=sw*k,dh=sh*k;x.drawImage(im,(it.w-dw)/2,(it.h-dh)/2,dw,dh)}
+ if(opts.bg)removeBg(c,im);if(it.sheet&&(opts.bg||opts.grid))gridClean(c,it);return c}
+// Quita SOLO el magenta/fucsia/morado de fondo: detecta píxeles donde rojo y azul son altos y el verde es bajo.
+// No usa el color de la esquina, así que no puede borrar al personaje (verde, marrón, rojo, negro, etc.).
+function removeBg(c,im){
+ const x=c.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,c.width,c.height),a=d.data;
+ const lo=130-opts.tol,hi=lo+50;// más tolerancia = quita más magenta
+ for(let i=0;i<a.length;i+=4){if(a[i+3]===0)continue;const r=a[i],g=a[i+1],b=a[i+2];
+  const m=Math.min(r,b)-g;// "cuánto magenta" tiene el píxel
+  if(m<=lo*0.5||Math.min(r,b)<50)continue;
+  const s=Math.max(0,Math.min(1,(m-lo)/(hi-lo)));
+  if(s>=1){a[i+3]=0;continue}
+  if(s>0)a[i+3]=Math.round(a[i+3]*(1-s));
+  // quita el tinte rosado que queda en los bordes
+  const k=Math.max(0,m)*0.6;a[i]=Math.max(0,r-k);a[i+2]=Math.max(0,b-k)}
+ x.putImageData(d,0,0)}
+// Borra las líneas divisoras de una hoja 4x3: solo en una franja estrecha sobre los bordes de cada cuadro
+// y solo píxeles oscuros/morados, así no toca el dibujo.
+function gridClean(c,it){const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height,fw=W/4,fh=H/3;
+ const bx=Math.max(2,Math.round(fw*0.03)),by=Math.max(2,Math.round(fh*0.03));
+ const d=x.getImageData(0,0,W,H),a=d.data;
+ const isLine=i=>{const r=a[i],g=a[i+1],b=a[i+2];return a[i+3]>0&&(r+g+b<260||(Math.min(r,b)-g>8&&r+g+b<420))};
+ const nearX=px=>{for(let k=0;k<=4;k++){if(Math.abs(px-k*fw)<=bx||(k===4&&px>=W-bx))return true}return false};
+ const nearY=py=>{for(let k=0;k<=3;k++){if(Math.abs(py-k*fh)<=by||(k===3&&py>=H-by))return true}return false};
+ for(let py=0;py<H;py++){const ny=nearY(py);for(let px=0;px<W;px++){if(!(ny||nearX(px)))continue;const i=(py*W+px)*4;if(isLine(i))a[i+3]=0}}
+ x.putImageData(d,0,0)}
+function renderProc(){const it=cur,im=window._src;if(!im)return;const ratioDiff=Math.abs((im.naturalWidth/im.naturalHeight)/(it.w/it.h)-1);
+ $('#proc').innerHTML=`
+ <div class="row" style="margin-top:14px"><div class="stage"><canvas id="newC"></canvas><small>Nueva · se verá así en el juego</small></div>
+ ${it.sheet?`<div class="stage"><canvas id="newA" width="${it.w/4}" height="${it.h/3}" style="width:${Math.min(256,it.w)}px"></canvas><small>Animación nueva</small></div>`:''}
+ <div style="flex:1;min-width:250px">
+  <div class="muted">Tu imagen: ${im.naturalWidth}×${im.naturalHeight}</div>
+  ${ratioDiff>0.02?`<div class="note">La forma de tu imagen no coincide con la del juego (${it.w}×${it.h}). Si es una hoja de animación, hazla con las mismas proporciones o se verá deformada.</div>`:''}
+  <label>Ajuste: <select id="fit"><option value="contain">Mantener proporción (centrar)</option><option value="stretch">Estirar al tamaño exacto</option><option value="cover">Rellenar y recortar</option></select></label>
+  <label><input type="checkbox" id="smooth"> Suavizar al reducir (desmarca para pixel-art nítido)</label>
+  <label><input type="checkbox" id="bg"> Quitar fondo magenta (solo magenta/fucsia/morado)</label>
+  ${it.sheet?'<label><input type="checkbox" id="grid"> Quitar líneas divisoras de la hoja</label>':''}
+  <label id="tolL" style="display:none">Sensibilidad <input type="range" id="tol" min="0" max="100" value="${opts.tol}"></label>
+  <div style="margin-top:12px;display:flex;gap:10px"><button id="save">Guardar en el juego</button><button class="sec" id="cancel">Cancelar</button></div></div></div>`;
+ $('#fit').value=ratioDiff>0.02&&opts.fit==='stretch'?'contain':opts.fit;$('#smooth').checked=opts.smooth;$('#bg').checked=opts.bg;$('#tolL').style.display=opts.bg?'flex':'none';
+ const refresh=()=>{newCanvas=build();const n=$('#newC');n.width=it.w;n.height=it.h;n.getContext('2d').drawImage(newCanvas,0,0);const z=Math.min(it.w,480);n.style.width=z+'px';
+  if(it.sheet){clearInterval(window._an);const a=$('#newA'),x=a.getContext('2d'),fw=it.w/4,fh=it.h/3;let f=0;window._an=setInterval(()=>{if(!a.isConnected){clearInterval(window._an);return}x.clearRect(0,0,fw,fh);x.drawImage(newCanvas,f*fw,0,fw,fh,0,0,fw,fh);f=(f+1)%4},180)}};
+ if($('#grid'))$('#grid').checked=opts.grid;['fit','smooth','bg','tol','grid'].filter(id=>$('#'+id)).forEach(id=>$('#'+id).oninput=()=>{opts.fit=$('#fit').value;opts.smooth=$('#smooth').checked;opts.bg=$('#bg').checked;opts.grid=$('#grid')?$('#grid').checked:false;opts.tol=+$('#tol').value;$('#tolL').style.display=opts.bg?'flex':'none';refresh()});
+ opts.fit=$('#fit').value;refresh();
+ $('#cancel').onclick=()=>{window._src=null;newCanvas=null;$('#proc').innerHTML=''};
+ $('#save').onclick=()=>save(it.path,newCanvas)}
+function blob(c){return new Promise(r=>c.toBlob(r,'image/png'))}
+async function save(path,c){const r=await fetch('/api/save?path='+encodeURIComponent(path),{method:'POST',body:await blob(c)});
+ if(r.ok){toast('✔ Guardado en el juego. Vuelve a Godot para verlo.');window._src=null;newCanvas=null;await load();select(path)}else toast('No se pudo guardar',1)}
+async function history_(it){const h=await (await fetch('/api/history?path='+encodeURIComponent(it.path))).json();const el=$('#hist');if(!el)return;
+ if(!h.length){el.innerHTML='<span class="muted">Aún no has cambiado este sprite.</span>';return}
+ el.innerHTML=h.map(x=>`<div class="h" data-id="${x.id}"><div class="thumb"><img src="/history/${it.path}/${x.id}"></div>${x.label}<br><u>Restaurar</u></div>`).join('');
+ el.querySelectorAll('.h').forEach(e=>e.onclick=async()=>{if(!confirm('¿Restaurar esta versión?'))return;
+  const r=await fetch(`/api/restore?path=${encodeURIComponent(it.path)}&id=${e.dataset.id}`,{method:'POST'});if(r.ok){toast('✔ Restaurado');await load();select(it.path)}})}
+
+// reemplazo masivo por nombre de archivo
+async function multi(files){let ok=0,miss=[];for(const f of files){const stem=f.name.replace(/\.[^.]+$/,'').toLowerCase();
+  const it=items.find(i=>i.file.toLowerCase()===stem+'.png');if(!it){miss.push(f.name);continue}
+  const im=await fileImg(f);const prev=cur;cur=it;window._src=im;const c=build();cur=prev;
+  const r=await fetch('/api/save?path='+encodeURIComponent(it.path),{method:'POST',body:await blob(c)});if(r.ok)ok++}
+ await load();toast(ok?`✔ ${ok} sprite(s) actualizados`+(miss.length?` · sin coincidencia: ${miss.join(', ')}`:''):'Ningún nombre coincide con un sprite',!ok)}
+const md=$('#multi'),mf=$('#multiFile');md.onclick=()=>mf.click();mf.onchange=()=>multi([...mf.files]);dnd(md,multi);
+load();
+</script></body></html>
